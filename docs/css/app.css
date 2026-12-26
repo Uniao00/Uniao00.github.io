@@ -137,14 +137,10 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { font-weight: 700; paddin
 .etiqueta { font-weight: 700; } .oque .etiqueta { padding: 2px 14px; border-radius: 8px; font-size: 20px; }
 .oque .etiqueta.folga { background: var(--azul); color: #fff; } .oque .etiqueta.ferias { background: var(--roxo); color: #fff; } .oque .etiqueta.nada { padding-left: 0; color: var(--cinza); }
 
-/* ---------- Foto ---------- */
-.rosto { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid var(--preto); object-fit: cover; display: inline-grid; place-items: center; background: var(--amarelo); color: var(--preto); font-weight: 700; font-size: 15px; line-height: 1; }
-.rosto.medio { width: 58px; height: 58px; font-size: 23px; } .rosto.grande { width: 168px; height: 168px; font-size: 62px; border-width: 3px; justify-self: center; }
-.placa .rosto { background: var(--papel); }
-.abrir-foto { position: relative; flex: none; display: grid; border-radius: 50%; } .abrir-foto > span:not(.rosto) { position: absolute; right: -5px; bottom: -5px; background: var(--preto); color: #fff; border-radius: 50%; padding: 5px; display: grid; } .abrir-foto > span .ico { font-size: 14px; }
-.escolha-foto { display: grid; gap: 14px; } .vitrine { display: grid; } .escolha-foto .botoes { justify-content: center; }
-.arquivo { position: relative; cursor: pointer; } .arquivo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; } .arquivo:focus-within { outline: 3px solid var(--azul); outline-offset: 2px; }
-.com-rosto { display: flex; align-items: center; gap: 12px; }
+/* ---------- Iniciais ---------- */
+.iniciais { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid var(--preto); display: inline-grid; place-items: center; background: var(--amarelo); color: var(--preto); font-weight: 700; font-size: 15px; line-height: 1; }
+.iniciais.medio { width: 58px; height: 58px; font-size: 23px; }
+.com-iniciais { display: flex; align-items: center; gap: 12px; }
 
 /* ---------- Mês ---------- */
 .troca-mes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -252,7 +248,7 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { font-weight: 700; paddin
   .nome-data { font-size: 13px; padding: 0; max-width: 100%; overflow-wrap: anywhere; line-height: 1; }
   .miolo { grid-column: 1; flex-direction: column; align-items: center; gap: 0; font-size: 17px; width: 100%; } .dia .etiqueta { font-size: 16px; padding: 2px 0; }
   .folhinha-semana { font-size: 16px; } .legenda { font-size: 16px; }
-  .quadro th:first-child { min-width: 104px; max-width: 104px; } .quadro tbody .rosto { display: none; } .quadro tbody th button { padding: 4px 8px; font-size: 17px; } .quadro thead th:first-child, .quadro tfoot th { padding-left: 8px; font-size: 16px; }
+  .quadro th:first-child { min-width: 104px; max-width: 104px; } .quadro tbody .iniciais { display: none; } .quadro tbody th button { padding: 4px 8px; font-size: 17px; } .quadro thead th:first-child, .quadro tfoot th { padding-left: 8px; font-size: 16px; }
   .faixa { padding: 8px 12px; column-gap: 10px; font-size: 20px; } .faixa-hora { font-size: 33px; } .faixa.almoco .faixa-hora { font-size: 27px; white-space: nowrap; } .faixa-hora small { font-size: 17px; }
   .tipos label > span { font-size: 18px; } .janela .dupla { grid-template-columns: 1fr 1fr; gap: 8px; } .janela .campo input { padding: 6px 8px; font-size: 18px; }
   .acoes .botao { padding: 4px 8px; font-size: 16px; }
