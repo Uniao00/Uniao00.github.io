@@ -1,6 +1,6 @@
 // Guarda o aplicativo no aparelho para abrir mesmo sem internet.
 // Os arquivos do app vêm sempre da internet primeiro, então uma versão nova aparece na hora.
-const CAIXA = "uniao-1";
+const CAIXA = "uniao-2";
 const SDK = "https://www.gstatic.com/firebasejs/"; // o endereço já traz a versão: pode guardar para sempre
 
 self.addEventListener("install", () => self.skipWaiting());
