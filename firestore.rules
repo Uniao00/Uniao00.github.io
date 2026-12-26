@@ -53,8 +53,7 @@ service cloud.firestore {
       allow delete: if admin();
       // Quem entra pela primeira vez cria só a própria ficha.
       allow create: if admin() || (
-        request.resource.data.keys().hasOnly(['nome', 'chave', 'uid', 'versao', 'meses', 'criadoEm', 'entrouEm', 'foto'])
-        && fotoBoa()
+        request.resource.data.keys().hasOnly(['nome', 'chave', 'uid', 'versao', 'meses', 'criadoEm', 'entrouEm'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
         && request.resource.data.meses == []
@@ -62,26 +61,13 @@ service cloud.firestore {
         && nomeDepois(request.resource.data.chave).funcionarioId == id
         && nomeDepois(request.resource.data.chave).versao == request.resource.data.versao);
       // Ou assume o nome que o chefe já tinha colocado, sem mudar mais nada.
-      allow update: if admin() || minhaFoto() || (
+      allow update: if admin() || (
         resource.data.uid == null
-        && fotoBoa()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'entrouEm', 'foto'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'entrouEm'])
         && nomeDe(resource.data.chave).funcionarioId == id
         && entrouComo(resource.data.chave, nomeDe(resource.data.chave).versao)
         && nomeDepois(resource.data.chave).usado == true);
-
-      // A foto é a única coisa que o funcionário muda depois de entrar.
-      function minhaFoto() {
-        return request.auth != null && resource.data.uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto'])
-          && fotoBoa();
-      }
-      function fotoBoa() {
-        return !('foto' in request.resource.data) || (request.resource.data.foto is string
-          && request.resource.data.foto.size() < 80000
-          && request.resource.data.foto.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
-      }
     }
 
     // A escala: só administrador muda. Cada funcionário lê apenas a própria.
