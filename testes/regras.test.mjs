@@ -43,15 +43,14 @@ test("funcionário vê só o que é dele", async () => {
   await deixa(getDoc(doc(db, "funcionarios/a"))); await deixa(getDocs(query(collection(db, "funcionarios"), where("uid", "==", "uA")))); await deixa(getDoc(doc(db, "escalas/2026-12/pessoas/a"))); await deixa(getDoc(doc(db, "escalas/2031-05/pessoas/a")));
   await nega(getDoc(doc(db, "funcionarios/b"))); await nega(getDoc(doc(db, "escalas/2026-12/pessoas/b"))); await nega(getDocs(collection(db, "funcionarios"))); await nega(getDocs(collection(db, "escalas/2026-12/pessoas"))); await nega(getDoc(doc(db, "config/acesso")));
 });
-test("funcionário não muda escala, nome nem nada além da foto", async () => {
+test("funcionário não muda escala, nome nem a própria ficha", async () => {
   const db = func("uA", "ana-souza");
   await nega(setDoc(doc(db, "escalas/2026-12/pessoas/a"), { dias: {} })); await nega(updateDoc(doc(db, "escalas/2026-12/pessoas/a"), { "dias.01": { tipo: "ferias" } })); await nega(deleteDoc(doc(db, "escalas/2026-12/pessoas/a")));
   await nega(updateDoc(doc(db, "funcionarios/a"), { nome: "Chefe" })); await nega(updateDoc(doc(db, "funcionarios/a"), { uid: "x" })); await nega(deleteDoc(doc(db, "funcionarios/a"))); await nega(updateDoc(doc(db, "nomes/ana-souza"), { usado: false }));
-  await deixa(updateDoc(doc(db, "funcionarios/a"), { foto: FOTO })); await nega(updateDoc(doc(db, "funcionarios/b"), { foto: FOTO }));
-  await nega(updateDoc(doc(db, "funcionarios/a"), { foto: "javascript:alert(1)" })); await nega(updateDoc(doc(db, "funcionarios/a"), { foto: "data:image/jpeg;base64," + "A".repeat(90000) })); await nega(updateDoc(doc(db, "funcionarios/a"), { foto: FOTO, nome: "X" }));
+  await nega(updateDoc(doc(db, "funcionarios/a"), { foto: FOTO })); await nega(updateDoc(doc(db, "funcionarios/b"), { foto: FOTO }));
 });
 test("primeira vez: cada um cria só a própria entrada", async () => {
-  await deixa(entrar(func("uD", "davi-luz"), "uD", "d", "davi-luz")); await deixa(entrar(func("uE", "eva-paz"), "uE", "e", "eva-paz", { f: { foto: FOTO } }));
+  await deixa(entrar(func("uD", "davi-luz"), "uD", "d", "davi-luz")); await deixa(entrar(func("uE", "eva-paz"), "uE", "e", "eva-paz")); await nega(entrar(func("uG", "gil-reis"), "uG", "g", "gil-reis", { f: { foto: FOTO } }));
   await nega(entrar(func("uD", "davi-luz"), "uD", "d2", "davi-luz")); // não cria duas fichas
   await nega(entrar(func("uF", "fabio-sa"), "uF", "f", "outro-nome")); await nega(entrar(func("uF", "fabio-sa"), "uX", "f", "fabio-sa"));
   await nega(setDoc(doc(func("uF", "fabio-sa"), "funcionarios/f"), ficha("uF", "fabio-sa"))); // ficha sem o nome junto
