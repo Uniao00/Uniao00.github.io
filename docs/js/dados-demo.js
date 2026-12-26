@@ -17,7 +17,7 @@ function exemplo() {
   const meses = [mesDe(hoje()), somaMeses(mesDe(hoje()), 1)];
   turnos.forEach(([nome, [entrada, almoco, volta, saida], folga], i) => {
     const id = "p" + (i + 1), chave = chaveDoNome(nome);
-    bd.equipe.push({ id, nome, chave, versao: 1, uid: i < 4 ? "u" + id : null, entrouEm: i < 4 ? new Date().toISOString() : null, meses });
+    bd.equipe.push({ id, nome, chave, versao: 1, uid: i < 4 ? "u" + id : null, entrouEm: i < 4 ? new Date().toISOString() : null, meses, horario: { entrada, almoco, volta, saida } });
     if (i < 4) bd.senhas[chave] = "1234";
     for (const mes of meses) {
       const dias = {};
@@ -63,7 +63,7 @@ export async function abrir() {
     observarSessao(cb) { avisarSessao = cb; mudarSessao(lerSessao()); },
     async entrarComGoogle() { mudarSessao({ papel: "chefe" }); },
     async sair() { mudarSessao(null); },
-    async situacaoDoNome(nome) { return bd.senhas[chaveDoNome(nome)] ? "usado" : "livre"; },
+    async situacaoDoNome(nome) { const chave = chaveDoNome(nome); return bd.senhas[chave] ? "usado" : pessoa(chave) ? "esperando" : "livre"; },
     async entrarComNome(nome, senha) {
       const chave = chaveDoNome(nome), p = pessoa(chave);
       if (!p) throw new Aviso("Não achei esse nome. Confira se escreveu igual ao da primeira vez.");
@@ -84,10 +84,19 @@ export async function abrir() {
     observarMercado: observar(() => bd.mercado),
     async salvarData(chave, nome) { if (nome) bd.mercado.datas[chave] = nome; else delete bd.mercado.datas[chave]; gravar(); },
     observarEquipe: (cb) => observar(() => bd.equipe)((l) => cb(l.map(comData))),
-    async adicionar(nomeDigitado) {
+    async adicionar(nomeDigitado, horario = null) {
       const nome = arrumarNome(nomeDigitado), chave = chaveDoNome(nome);
       if (pessoa(chave)) throw new Aviso(`${nome} já está na equipe.`);
-      bd.equipe.push({ id: "p" + Date.now(), nome, chave, versao: 1, uid: null, entrouEm: null, meses: [] });
+      bd.equipe.push({ id: "p" + Date.now(), nome, chave, versao: 1, uid: null, entrouEm: null, meses: [], horario });
+      gravar();
+    },
+    async editar(f, { nome: digitado, horario }) {
+      const nome = arrumarNome(digitado), chave = chaveDoNome(nome), p = bd.equipe.find((x) => x.id === f.id);
+      if (!p.uid && chave !== p.chave) {
+        if (pessoa(chave)) throw new Aviso(`Já existe ${nome} na equipe.`);
+        p.chave = chave;
+      }
+      Object.assign(p, { nome, horario: horario ?? null });
       gravar();
     },
     async remover(f) {
@@ -108,6 +117,8 @@ export async function abrir() {
       for (const { id, dias } of mudancas) for (const [iso, dia] of Object.entries(dias)) {
         const doMes = ((bd.escalas[mesDe(iso)] ??= {})[id] ??= {});
         if (dia) doMes[diaDe(iso)] = dia; else delete doMes[diaDe(iso)];
+        const p = bd.equipe.find((x) => x.id === id);
+        if (p && !p.meses.includes(mesDe(iso))) p.meses.push(mesDe(iso));
       }
       gravar();
     },

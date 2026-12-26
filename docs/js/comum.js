@@ -37,7 +37,8 @@ const TRACOS = {
   olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
   fechar: '<path d="M6 6l12 12M18 6L6 18"/>',
-  pincel: '<path d="M4 20h16M6 16V6h12v10zM6 11h12M12 6v10"/>',
+  lapis: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
+  sino: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
   baixar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   sair: '<path d="M10 4H5v16h5M10 12h10M16 8l4 4-4 4"/>',
 };

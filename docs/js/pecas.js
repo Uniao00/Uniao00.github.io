@@ -7,14 +7,14 @@ export const TIPOS = { trabalho: "Trabalha", folga: "Folga", ferias: "Férias" }
 /** Um círculo com as iniciais da pessoa, para achar cada um mais rápido na lista. */
 export const iniciais = (nome, classe = "") => h("span", { class: "iniciais " + classe, "aria-hidden": "true" }, nome.split(" ").filter((p) => /^\p{Lu}/u.test(p)).slice(0, 2).map((p) => p[0]).join(""));
 
-/** As faixas do dia: verde entra, amarelo almoça, vermelho sai. Folga é azul e férias é roxo. */
+/** As faixas do dia: verde entra, vermelho sai. Folga é amarelo e férias é roxo. */
 export function semaforo(dia) {
   if (!dia) return h("div", { class: "semaforo" }, faixa("vazio", "vazio", "Ainda sem horário", null, "O chefe ainda não marcou este dia."));
   if (dia.tipo === "folga") return h("div", { class: "semaforo" }, faixa("folga", "folga", "Folga", null, "Não trabalha neste dia."));
   if (dia.tipo === "ferias") return h("div", { class: "semaforo" }, faixa("ferias", "ferias", "Férias", null, "Não trabalha neste dia."));
   return h("div", { class: "semaforo" },
     faixa("entrada", "entrada", "Entrada", dia.entrada),
-    dia.almoco && faixa("almoco", "almoco", "Almoço", [dia.almoco, h("small", {}, " até "), dia.volta]),
+    dia.almoco && faixa("almoco", "almoco", "Intervalo", [dia.almoco, h("small", {}, " até "), dia.volta]),
     faixa("saida", "saida", "Saída", dia.saida));
 }
 const faixa = (classe, ico, nome, hora, frase) => h("div", { class: "faixa " + classe },
@@ -28,7 +28,7 @@ export function resumo(dia) {
 export function totalDoDia(dia) {
   if (dia?.tipo !== "trabalho") return "";
   const c = conferirHorario(dia);
-  return c.erro ? "" : `${duracao(c.trabalho)} de trabalho${c.almoco ? ` e ${duracao(c.almoco)} de almoço` : ", sem almoço"}`;
+  return c.erro ? "" : `${duracao(c.trabalho)} de trabalho${c.almoco ? ` e ${duracao(c.almoco)} de intervalo` : ", sem intervalo"}`;
 }
 
 export const listaDeDatas = (iso, doMercado) => datasDoDia(iso, doMercado).map((d) =>

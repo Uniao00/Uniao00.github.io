@@ -83,7 +83,7 @@ export async function abrir() {
     }, () => avisarSessao(null, "Não deu para abrir sua escala. Tente entrar de novo."));
   }
 
-  const lerFunc = (d) => { const f = d.data(); return { id: d.id, nome: f.nome, chave: f.chave, uid: f.uid, versao: f.versao, meses: f.meses ?? [], entrouEm: f.entrouEm?.toDate?.() ?? null }; };
+  const lerFunc = (d) => { const f = d.data(); return { id: d.id, nome: f.nome, chave: f.chave, uid: f.uid, versao: f.versao, meses: f.meses ?? [], horario: f.horario ?? null, entrouEm: f.entrouEm?.toDate?.() ?? null }; };
   const ouvir = (ref, usar) => F.onSnapshot(ref, usar, (e) => { if (e.code !== "permission-denied") console.error(e); });
 
   /** Cria a conta de um nome. Se ela sobrou de uma tentativa que caiu no meio, tenta entrar nela. */
@@ -120,10 +120,10 @@ export async function abrir() {
       location.reload();
     },
 
-    /** "livre": ninguém usa ainda. "usado": já tem senha. */
+    /** "livre": ninguém usa ainda. "esperando": está na equipe, mas sem senha. "usado": já tem senha. */
     situacaoDoNome: proteger(async (nome) => {
       const s = await F.getDoc(refNome(chaveDoNome(nome)));
-      return s.exists() && s.data().usado ? "usado" : "livre";
+      return !s.exists() ? "livre" : s.data().usado ? "usado" : s.data().funcionarioId ? "esperando" : "livre";
     }),
 
     entrarComNome: proteger(async (nome, senha) => {
@@ -164,15 +164,32 @@ export async function abrir() {
 
     observarEquipe: (cb) => ouvir(F.collection(db, "funcionarios"), (s) => cb(s.docs.map(lerFunc))),
 
-    adicionar: proteger(async (nomeDigitado) => {
+    /** horario: o de sempre da pessoa { entrada, almoco, volta, saida }, ou null. */
+    adicionar: proteger(async (nomeDigitado, horario = null) => {
       const nome = arrumarNome(nomeDigitado), chave = chaveDoNome(nome);
       await F.runTransaction(db, async (t) => {
         const s = await t.get(refNome(chave));
         if (s.data()?.funcionarioId) throw new Aviso(`${nome} já está na equipe.`);
         const versao = s.data()?.versao ?? 1;
         const novo = F.doc(F.collection(db, "funcionarios"));
-        t.set(novo, { nome, chave, uid: null, versao, meses: [], criadoEm: F.serverTimestamp(), entrouEm: null });
+        t.set(novo, { nome, chave, uid: null, versao, meses: [], horario, criadoEm: F.serverTimestamp(), entrouEm: null });
         t.set(refNome(chave), { funcionarioId: novo.id, versao, usado: false });
+      });
+    }),
+
+    /** Muda o nome e o horário de sempre. Quem já tem senha continua entrando com o nome antigo. */
+    editar: proteger(async (f, { nome: digitado, horario }) => {
+      const nome = arrumarNome(digitado), chave = chaveDoNome(nome);
+      await F.runTransaction(db, async (t) => {
+        const atual = (await t.get(refFunc(f.id))).data(), novo = { nome, horario: horario ?? null };
+        if (!atual.uid && chave !== atual.chave) {
+          const dono = (await t.get(refNome(chave))).data();
+          if (dono?.funcionarioId) throw new Aviso(`Já existe ${nome} na equipe.`);
+          Object.assign(novo, { chave, versao: dono?.versao ?? 1 });
+          t.set(refNome(atual.chave), { funcionarioId: null, versao: atual.versao, usado: false });
+          t.set(refNome(chave), { funcionarioId: f.id, versao: novo.versao, usado: false });
+        }
+        t.update(refFunc(f.id), novo);
       });
     }),
 

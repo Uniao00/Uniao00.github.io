@@ -5,6 +5,7 @@ import { hoje, mesDe, somaDias, somaMeses } from "./datas.js";
 import { criarInstalador, telaEntrada } from "./tela-entrada.js";
 import { telaFuncionario } from "./tela-funcionario.js";
 import { telaEquipe, telaEscala } from "./tela-chefe.js";
+import { esquecerVisto } from "./novidades.js";
 
 const params = new URLSearchParams(location.search);
 const casa = document.getElementById("app");
@@ -70,13 +71,13 @@ function pintar() {
   casa.replaceChildren(...[
     dados.demo && h("p", { class: "faixa-demo" }, "Demonstração: os nomes são inventados e nada sai deste aparelho."),
     h("header", { class: "topo" },
-      h("div", { class: "logo" }, h("img", { src: "icones/icone.svg", alt: "", width: "40", height: "40" }), h("div", {}, h("b", {}, "União"), h("span", {}, chefe ? "Escala da equipe" : s.nome))),
+      h("div", { class: "logo" }, h("img", { src: "icones/logo-barra.svg", alt: "União", width: "110", height: "44" }), h("span", {}, chefe ? "Escala da equipe" : s.nome)),
       chefe && h("nav", { class: "abas", "aria-label": "Partes do aplicativo" }, botaoAba("escala", "Escala"), botaoAba("equipe", "Equipe")),
-      h("button", { type: "button", class: "sair", onclick: () => dados.sair() }, icone("sair"), "Sair")),
+      h("button", { type: "button", class: "sair", onclick: () => { esquecerVisto(); dados.sair(); } }, icone("sair"), "Sair")),
     chefe
       ? E.aba === "equipe" ? telaEquipe({ dados, equipe: E.equipe, mercado: E.mercado, link: LINK, escolher: (id) => irPara("escala", id) })
         : telaEscala({ dados, mes: E.mes, equipe: E.equipe, escala: E.escala, mercado: E.mercado, escolhida: E.escolhida, mudarMes, escolher: (id) => irPara("escala", id), irParaEquipe: () => irPara("equipe") })
-      : telaFuncionario({ dados, eu: s, mes: E.mes, meses: E.meses, mercado: E.mercado, mudarMes, instalar }),
+      : telaFuncionario({ dados, eu: s, mes: E.mes, meses: E.meses, mercado: E.mercado, mudarMes, instalar, redesenhar: desenhar }),
   ].filter(Boolean));
 
   const q = casa.querySelector(".quadro");

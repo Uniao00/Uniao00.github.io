@@ -3,16 +3,16 @@ import { Aviso, SENHA_MINIMA, formulario, guardar, h, icone, janela, lembrar } f
 import { arrumarNome, chaveDoNome } from "./datas.js";
 
 /** Primeiro e segundo nome, usado aqui e quando o chefe põe alguém na equipe. */
-export function camposDeNome(valor = {}) {
+export function camposDeNome(valor = {}, rotuloSegundo = "Segundo nome") {
   return h("div", { class: "dupla" },
     h("label", { class: "campo" }, "Primeiro nome", h("input", { name: "primeiro", autocomplete: "given-name", autocapitalize: "words", maxlength: "30", value: valor.primeiro ?? "" })),
-    h("label", { class: "campo" }, "Segundo nome", h("input", { name: "segundo", autocomplete: "family-name", autocapitalize: "words", maxlength: "30", value: valor.segundo ?? "" })));
+    h("label", { class: "campo" }, rotuloSegundo, h("input", { name: "segundo", autocomplete: "family-name", autocapitalize: "words", maxlength: "30", value: valor.segundo ?? "" })));
 }
+/** O segundo nome só é obrigatório para quem ainda não está na equipe. */
 export function lerNome(f) {
   const primeiro = arrumarNome(f.elements.primeiro.value), segundo = arrumarNome(f.elements.segundo.value);
   if (!chaveDoNome(primeiro)) throw new Aviso("Escreva o primeiro nome.");
-  if (!chaveDoNome(segundo)) throw new Aviso("Escreva também o segundo nome.");
-  return { primeiro, segundo, nome: `${primeiro} ${segundo}` };
+  return { primeiro, segundo, nome: chaveDoNome(segundo) ? `${primeiro} ${segundo}` : primeiro };
 }
 export function campoDeSenha(rotulo, autocomplete) {
   const entrada = h("input", { name: "senha", type: "password", autocomplete, maxlength: "40" });
@@ -30,10 +30,17 @@ export function telaEntrada({ dados, motivo, instalar }) {
   ], async (f) => {
     const { primeiro, segundo, nome } = lerNome(f), s = f.elements.senha.value;
     if (!s) throw new Aviso("Escreva a senha.");
-    if (await dados.situacaoDoNome(nome) === "usado") await dados.entrarComNome(nome, s);
+    // O chefe pode ter posto só o primeiro nome na escala: "Ana Souza" também encontra a "Ana".
+    let dono = nome, situacao = await dados.situacaoDoNome(nome);
+    if (situacao === "livre" && nome !== primeiro) {
+      const curto = await dados.situacaoDoNome(primeiro);
+      if (curto !== "livre") { dono = primeiro; situacao = curto; }
+    }
+    if (situacao === "usado") await dados.entrarComNome(dono, s);
     else {
+      if (situacao === "livre" && nome === primeiro) throw new Aviso(`Não achei ${primeiro} na equipe. Escreva também o segundo nome.`);
       if (s.length < SENHA_MINIMA) throw new Aviso(`A senha precisa ter pelo menos ${SENHA_MINIMA} letras ou números.`);
-      if (!await primeiraVez(dados, primeiro, nome, s)) return;
+      if (!await primeiraVez(dados, primeiro, dono, s, situacao === "esperando")) return;
     }
     guardar("uniao-nome", { primeiro, segundo });
   });
@@ -45,12 +52,8 @@ export function telaEntrada({ dados, motivo, instalar }) {
 
   return h("main", { class: "portao" },
     h("div", { class: "cartaz" },
-      h("div", { class: "marca" }, h("img", { src: "icones/icone.svg", alt: "", width: "72", height: "72" }), h("h1", {}, "União")),
-      h("p", { class: "chamada" }, "Sua escala, sem precisar perguntar."),
-      h("div", { class: "semaforo", "aria-hidden": "true" },
-        h("div", { class: "faixa entrada" }, icone("entrada"), h("span", { class: "faixa-nome" }, "Verde: você entra")),
-        h("div", { class: "faixa almoco" }, icone("almoco"), h("span", { class: "faixa-nome" }, "Amarelo: você almoça")),
-        h("div", { class: "faixa saida" }, icone("saida"), h("span", { class: "faixa-nome" }, "Vermelho: você sai")))),
+      h("h1", { class: "marca" }, h("img", { src: "icones/logo.svg", alt: "União Supermercados", width: "216", height: "197" })),
+      h("p", { class: "chamada" }, "Sua escala, sem precisar perguntar.")),
     h("div", { class: "ficha" },
       motivo && h("p", { class: "aviso", role: "status" }, motivo),
       dados.demo && h("p", { class: "aviso" }, "Demonstração. Para testar como funcionário, use Ana Souza com a senha 1234."),
@@ -58,11 +61,11 @@ export function telaEntrada({ dados, motivo, instalar }) {
 }
 
 /** Primeira entrada: confirma o nome. Devolve true se a entrada foi criada. */
-function primeiraVez(dados, primeiro, nome, senha) {
+function primeiraVez(dados, primeiro, nome, senha, naEscala) {
   return new Promise((resolver) => {
     let criou = false;
     const d = janela(`É a sua primeira vez, ${primeiro}?`, (fechar) => formulario({}, [
-        h("p", { class: "texto" }, `Ainda não existe entrada para ${nome}. Ela será criada com a senha que você inventou. Guarde bem essa senha.`),
+        h("p", { class: "texto" }, naEscala ? `${nome} já está na escala, falta só criar a entrada. Ela fica com a senha que você inventou. Guarde bem essa senha.` : `Ainda não existe entrada para ${nome}. Ela será criada com a senha que você inventou. Guarde bem essa senha.`),
         h("i", { "data-erro": "" }),
         h("div", { class: "botoes" }, h("button", { class: "botao forte" }, "Criar minha entrada"), h("button", { type: "button", class: "botao", onclick: fechar }, "Corrigir o nome")),
       ], async () => { await dados.primeiraVez(nome, senha); criou = true; fechar(); }));

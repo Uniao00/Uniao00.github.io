@@ -125,9 +125,9 @@ export function conferirHorario({ entrada, almoco, volta, saida }) {
   if (total === 0) return { erro: "A entrada e a saída estão na mesma hora." };
   if (total > 16 * 60) return { erro: `Da entrada até a saída dá ${duracao(total)}. Confira se não trocou os horários.` };
   if (!almoco && !volta) return { trabalho: total, almoco: 0 };
-  if (!almoco || !volta) return { erro: "Preencha as duas horas do almoço: quando sai e quando volta." };
+  if (!almoco || !volta) return { erro: "Preencha as duas horas do intervalo: quando sai e quando volta." };
   const ida = depois(entrada, almoco), retorno = depois(entrada, volta);
-  if (!(ida > 0 && ida < retorno && retorno < total)) return { erro: "O almoço precisa ficar entre a entrada e a saída." };
+  if (!(ida > 0 && ida < retorno && retorno < total)) return { erro: "O intervalo precisa ficar entre a entrada e a saída." };
   return { trabalho: total - (retorno - ida), almoco: retorno - ida };
 }
 
