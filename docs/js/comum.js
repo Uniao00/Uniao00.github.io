@@ -35,8 +35,6 @@ const TRACOS = {
   depois: '<path d="M9 5l7 7-7 7"/>',
   estrela: '<path d="M12 3l2.700 5.800 6.300.800-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.800z" fill="currentColor"/>',
   olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  camera: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
-  imagem: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
   fechar: '<path d="M6 6l12 12M18 6L6 18"/>',
   pincel: '<path d="M4 20h16M6 16V6h12v10zM6 11h12M12 6v10"/>',

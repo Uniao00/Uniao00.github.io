@@ -4,6 +4,9 @@ import { SEMANA_CURTA, SEMANA, TIPO_DE_DATA, conferirHorario, datasDoDia, dataCo
 
 export const TIPOS = { trabalho: "Trabalha", folga: "Folga", ferias: "Férias" };
 
+/** Um círculo com as iniciais da pessoa, para achar cada um mais rápido na lista. */
+export const iniciais = (nome, classe = "") => h("span", { class: "iniciais " + classe, "aria-hidden": "true" }, nome.split(" ").filter((p) => /^\p{Lu}/u.test(p)).slice(0, 2).map((p) => p[0]).join(""));
+
 /** As faixas do dia: verde entra, amarelo almoça, vermelho sai. Folga é azul e férias é roxo. */
 export function semaforo(dia) {
   if (!dia) return h("div", { class: "semaforo" }, faixa("vazio", "vazio", "Ainda sem horário", null, "O chefe ainda não marcou este dia."));

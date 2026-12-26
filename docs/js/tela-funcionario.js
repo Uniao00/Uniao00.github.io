@@ -1,14 +1,7 @@
 // O que o funcionário vê: só a própria escala, sem nenhum botão de mudar.
-import { formulario, h, icone, janela, recado } from "./comum.js";
+import { h, icone, janela } from "./comum.js";
 import { SEMANA_CURTA, dataCompleta, dataLonga, diaDaSemana, datasDoDia, diaDe, diaVermelho, hoje, mesDe, somaDias } from "./datas.js";
-import { escolhaDeFoto, rosto } from "./foto.js";
 import { calendario, datasDoMes, listaDeDatas, resumo, semaforo, totalDoDia, trocaMes } from "./pecas.js";
-
-const mudarFoto = (dados, eu) => janela("Minha foto", (fechar) => {
-  const foto = escolhaDeFoto(eu);
-  return formulario({}, [h("p", { class: "dica" }, "Só você e os administradores veem."), foto.el, h("i", { "data-erro": "" }), h("div", { class: "botoes" }, h("button", { class: "botao forte" }, "Salvar"))],
-    async () => { await dados.salvarFoto(eu.id, foto.ler()); fechar(); recado("Foto salva."); });
-});
 
 export function telaFuncionario({ dados, eu, mes, meses, mercado, mudarMes, instalar }) {
   const h0 = hoje(), datas = mercado.datas;
@@ -23,7 +16,7 @@ export function telaFuncionario({ dados, eu, mes, meses, mercado, mudarMes, inst
   return h("main", { class: "minha" },
     h("section", { class: "agora" },
       h("div", { class: "placa" },
-        h("header", {}, h("div", {}, h("h1", {}, "Hoje"), h("p", {}, dataCompleta(h0))), h("button", { type: "button", class: "abrir-foto", "aria-label": eu.foto ? "Mudar minha foto" : "Colocar minha foto", onclick: () => mudarFoto(dados, eu) }, rosto(eu, "medio"), h("span", {}, icone("camera")))),
+        h("header", {}, h("div", {}, h("h1", {}, "Hoje"), h("p", {}, dataCompleta(h0)))),
         listaDeDatas(h0, datas),
         pronto ? semaforo(diaDa(h0)) : h("p", { class: "carregando" }, "Abrindo sua escala…"),
         totalDoDia(diaDa(h0)) && h("p", { class: "total" }, totalDoDia(diaDa(h0)))),

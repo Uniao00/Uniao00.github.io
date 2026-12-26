@@ -1,8 +1,7 @@
 // O que o administrador vê: a escala de todos, com edição, e a lista da equipe.
 import { Aviso, SENHA_MINIMA, formulario, guardar, h, icone, janela, lembrar, perguntar, recado } from "./comum.js";
 import { SEMANA_CURTA, conferirHorario, dataCompleta, dataCurta, datasDoDia, dataLonga, diaDaSemana, diaDe, diaVermelho, diasDoMes, duracao, hoje, intervalo, isoDe, mesComAno, mesDe } from "./datas.js";
-import { TIPOS, calendario, datasDoMes, falar, legenda, listaDeDatas, miolo, trocaMes } from "./pecas.js";
-import { rosto } from "./foto.js";
+import { TIPOS, calendario, datasDoMes, falar, iniciais, legenda, listaDeDatas, miolo, trocaMes } from "./pecas.js";
 import { campoDeSenha, camposDeNome, lerNome } from "./tela-entrada.js";
 
 const HORARIO_PADRAO = { entrada: "08:00", almoco: "12:00", volta: "13:00", saida: "17:00" };
@@ -130,7 +129,7 @@ function quadro({ mes, equipe, escala, mercado, tocar, abrir }) {
         h("b", {}, Number(diaDe(iso))), h("span", {}, SEMANA_CURTA[diaDaSemana(iso)]), datas[0] && icone("estrela"));
     }))),
     h("tbody", {}, equipe.map((p) => h("tr", {},
-      h("th", { scope: "row" }, h("button", { type: "button", onclick: () => abrir(p.id), title: "Ver o calendário de " + p.nome }, rosto(p), h("span", {}, p.nome))),
+      h("th", { scope: "row" }, h("button", { type: "button", onclick: () => abrir(p.id), title: "Ver o calendário de " + p.nome }, iniciais(p.nome), h("span", {}, p.nome))),
       dias.map((iso) => { const d = escala[p.id]?.[diaDe(iso)]; return h("td", { class: iso === hoje() ? "hoje" : "" }, h("button", { type: "button", class: "casa " + (d?.tipo ?? "nada"), "aria-label": `${p.nome}: ${falar(iso, d, mercado.datas)}`, onclick: () => tocar(p, iso) }, miolo(d))); })))),
     h("tfoot", {}, h("tr", {}, h("th", { scope: "row" }, "Trabalham no dia"), dias.map((iso) => h("td", { class: iso === hoje() ? "hoje" : "" }, equipe.filter((p) => escala[p.id]?.[diaDe(iso)]?.tipo === "trabalho").length))))));
 }
@@ -142,12 +141,12 @@ export function telaEscala({ dados, mes, equipe, escala, mercado, escolhida, mud
     h("button", { type: "button", class: "botao forte", onclick: irParaEquipe }, icone("equipe"), "Ir para a equipe")));
   const pessoa = equipe.find((p) => p.id === escolhida);
   const tocar = (p, iso) => editarDia({ dados, pessoa: p, iso, dia: escala[p.id]?.[diaDe(iso)], mercado });
-  const aba = (id, nome) => h("button", { type: "button", "aria-pressed": String((pessoa?.id ?? "") === id), onclick: () => escolher(id) }, id && rosto(equipe.find((p) => p.id === id)), nome);
+  const aba = (id, nome) => h("button", { type: "button", "aria-pressed": String((pessoa?.id ?? "") === id), onclick: () => escolher(id) }, id && iniciais(nome), nome);
   return h("main", { class: "chefe" },
     h("div", { class: "comandos" }, trocaMes(mes, mudarMes),
       h("button", { type: "button", class: "botao forte", onclick: () => preencher({ dados, equipe, escolhida: pessoa?.id, mes }) }, icone("pincel"), "Preencher vários dias")),
     h("nav", { class: "pessoas", "aria-label": "Ver a escala de" }, aba("", "Todos"), equipe.map((p) => aba(p.id, p.nome))),
-    pessoa ? h("div", { class: "de-um" }, h("div", {}, h("h1", { class: "com-rosto" }, rosto(pessoa, "medio"), pessoa.nome), calendario({ mes, dias: escala[pessoa.id] ?? {}, doMercado: mercado.datas, aoTocar: (iso) => tocar(pessoa, iso) })), datasDoMes(mes, mercado.datas))
+    pessoa ? h("div", { class: "de-um" }, h("div", {}, h("h1", { class: "com-iniciais" }, iniciais(pessoa.nome, "medio"), pessoa.nome), calendario({ mes, dias: escala[pessoa.id] ?? {}, doMercado: mercado.datas, aoTocar: (iso) => tocar(pessoa, iso) })), datasDoMes(mes, mercado.datas))
       : [quadro({ mes, equipe, escala, mercado, tocar, abrir: escolher }), h("div", { class: "pe-quadro" }, h("div", {}, h("p", { class: "dica" }, "Toque em qualquer dia para marcar ou mudar."), legenda()), datasDoMes(mes, mercado.datas))]);
 }
 
@@ -166,8 +165,6 @@ export function telaEquipe({ dados, equipe, mercado, link, escolher }) {
     if (!await perguntar(`Remover ${p.nome}?`, "A pessoa perde a entrada e toda a escala dela é apagada. Não dá para desfazer.", { sim: "Remover", perigo: true })) return;
     dados.remover(p).then(() => recado(`${p.nome} saiu da equipe.`), (e) => recado(e.message));
   };
-  const verFoto = (p) => janela(p.nome, (fechar) => [rosto(p, "grande"), h("div", { class: "botoes" }, h("button", { type: "button", class: "botao pequeno perigo-leve",
-    onclick: () => { fechar(); dados.salvarFoto(p.id, null).then(() => recado("Foto retirada.", { nome: "Desfazer", fazer: () => dados.salvarFoto(p.id, p.foto) }), (e) => recado(e.message)); } }, "Remover esta foto"))]);
   const novaData = () => janela("Nova data do mercado", (fechar) => formulario({}, [
     h("label", { class: "campo" }, "Nome da data", h("input", { name: "nome", maxlength: "40", placeholder: "Aniversário da cidade" })),
     h("label", { class: "campo" }, "Dia", h("input", { type: "date", name: "dia" })),
@@ -181,7 +178,7 @@ export function telaEquipe({ dados, equipe, mercado, link, escolher }) {
       h("div", { class: "comandos" }, h("h1", {}, "Equipe"), h("button", { type: "button", class: "botao", onclick: novaPessoa }, icone("mais"), "Colocar funcionário")),
       !equipe?.length ? h("p", { class: "nenhum" }, equipe ? "Ninguém entrou ainda. Mande o link para a equipe." : "Abrindo…")
         : h("ul", {}, equipe.map((p) => h("li", {},
-          p.foto ? h("button", { type: "button", class: "abrir-foto", "aria-label": `Ver a foto de ${p.nome}`, onclick: () => verFoto(p) }, rosto(p, "medio")) : rosto(p, "medio"),
+          iniciais(p.nome, "medio"),
           h("div", { class: "quem" }, h("b", {}, p.nome), p.uid ? h("span", { class: "ok" }, p.entrouEm ? `Entrou no app em ${dataCurta(isoDe(p.entrouEm.getFullYear(), p.entrouEm.getMonth() + 1, p.entrouEm.getDate()))}` : "Já tem senha") : h("span", { class: "falta" }, "Ainda não entrou no app")),
           h("div", { class: "acoes" },
             h("button", { type: "button", class: "botao pequeno", onclick: () => escolher(p.id) }, icone("escala"), "Escala"),

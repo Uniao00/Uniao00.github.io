@@ -1,7 +1,6 @@
 // Tela de entrada: funcionário com nome e senha, chefe com a conta do Google.
 import { Aviso, SENHA_MINIMA, formulario, guardar, h, icone, janela, lembrar } from "./comum.js";
 import { arrumarNome, chaveDoNome } from "./datas.js";
-import { escolhaDeFoto } from "./foto.js";
 
 /** Primeiro e segundo nome, usado aqui e quando o chefe põe alguém na equipe. */
 export function camposDeNome(valor = {}) {
@@ -58,20 +57,15 @@ export function telaEntrada({ dados, motivo, instalar }) {
       f, h("hr"), google, instalar()));
 }
 
-/** Primeira entrada: confirma o nome e oferece a foto. Devolve true se a entrada foi criada. */
+/** Primeira entrada: confirma o nome. Devolve true se a entrada foi criada. */
 function primeiraVez(dados, primeiro, nome, senha) {
   return new Promise((resolver) => {
     let criou = false;
-    const d = janela(`É a sua primeira vez, ${primeiro}?`, (fechar) => {
-      const foto = escolhaDeFoto({ nome });
-      return formulario({}, [
+    const d = janela(`É a sua primeira vez, ${primeiro}?`, (fechar) => formulario({}, [
         h("p", { class: "texto" }, `Ainda não existe entrada para ${nome}. Ela será criada com a senha que você inventou. Guarde bem essa senha.`),
-        h("h3", {}, "Quer colocar uma foto do seu rosto?"),
-        h("p", { class: "dica" }, "Não é obrigatório. Só você e os administradores veem."),
-        foto.el, h("i", { "data-erro": "" }),
+        h("i", { "data-erro": "" }),
         h("div", { class: "botoes" }, h("button", { class: "botao forte" }, "Criar minha entrada"), h("button", { type: "button", class: "botao", onclick: fechar }, "Corrigir o nome")),
-      ], async () => { await dados.primeiraVez(nome, senha, foto.ler()); criou = true; fechar(); });
-    });
+      ], async () => { await dados.primeiraVez(nome, senha); criou = true; fechar(); }));
     d.addEventListener("close", () => resolver(criou));
   });
 }

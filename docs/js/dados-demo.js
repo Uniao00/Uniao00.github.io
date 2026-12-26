@@ -70,18 +70,17 @@ export async function abrir() {
       if (bd.senhas[chave] !== senha) throw new Aviso("Senha errada. Se esqueceu, peça ao chefe uma senha nova.");
       mudarSessao({ papel: "funcionario", id: p.id, versao: p.versao });
     },
-    async primeiraVez(nomeDigitado, senha, foto) {
+    async primeiraVez(nomeDigitado, senha) {
       const nome = arrumarNome(nomeDigitado), chave = chaveDoNome(nome);
       if (senha.length < SENHA_MINIMA) throw new Aviso(`A senha precisa ter pelo menos ${SENHA_MINIMA} letras ou números.`);
       if (bd.senhas[chave]) throw new Aviso("Esse nome já tem dono. Se é você, entre com a sua senha.");
       let p = pessoa(chave);
       if (!p) bd.equipe.push((p = { id: "p" + Date.now(), nome, chave, versao: 1, meses: [] }));
-      p.uid = "u" + p.id; p.entrouEm = new Date().toISOString(); p.foto = foto;
+      p.uid = "u" + p.id; p.entrouEm = new Date().toISOString();
       bd.senhas[chave] = senha;
       gravar();
       mudarSessao({ papel: "funcionario", id: p.id, versao: p.versao });
     },
-    async salvarFoto(id, foto) { bd.equipe.find((p) => p.id === id).foto = foto; gravar(); },
     observarMercado: observar(() => bd.mercado),
     async salvarData(chave, nome) { if (nome) bd.mercado.datas[chave] = nome; else delete bd.mercado.datas[chave]; gravar(); },
     observarEquipe: (cb) => observar(() => bd.equipe)((l) => cb(l.map(comData))),

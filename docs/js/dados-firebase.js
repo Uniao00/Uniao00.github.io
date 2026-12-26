@@ -83,7 +83,7 @@ export async function abrir() {
     }, () => avisarSessao(null, "Não deu para abrir sua escala. Tente entrar de novo."));
   }
 
-  const lerFunc = (d) => { const f = d.data(); return { id: d.id, nome: f.nome, chave: f.chave, uid: f.uid, versao: f.versao, foto: f.foto ?? null, meses: f.meses ?? [], entrouEm: f.entrouEm?.toDate?.() ?? null }; };
+  const lerFunc = (d) => { const f = d.data(); return { id: d.id, nome: f.nome, chave: f.chave, uid: f.uid, versao: f.versao, meses: f.meses ?? [], entrouEm: f.entrouEm?.toDate?.() ?? null }; };
   const ouvir = (ref, usar) => F.onSnapshot(ref, usar, (e) => { if (e.code !== "permission-denied") console.error(e); });
 
   /** Cria a conta de um nome. Se ela sobrou de uma tentativa que caiu no meio, tenta entrar nela. */
@@ -137,7 +137,7 @@ export async function abrir() {
       }
     }),
 
-    primeiraVez: proteger(async (nomeDigitado, senha, foto) => {
+    primeiraVez: proteger(async (nomeDigitado, senha) => {
       const nome = arrumarNome(nomeDigitado), chave = chaveDoNome(nome);
       if (senha.length < SENHA_MINIMA) throw new Aviso(`A senha precisa ter pelo menos ${SENHA_MINIMA} letras ou números.`);
       cadastrando = true;
@@ -149,8 +149,8 @@ export async function abrir() {
         const uid = auth.currentUser.uid;
         const lote = F.writeBatch(db);
         const id = n.funcionarioId ?? F.doc(F.collection(db, "funcionarios")).id;
-        if (n.funcionarioId) lote.update(refFunc(id), { uid, entrouEm: F.serverTimestamp(), ...(foto && { foto }) }); // o chefe já tinha posto o nome
-        else lote.set(refFunc(id), { nome, chave, uid, versao: n.versao, meses: [], criadoEm: F.serverTimestamp(), entrouEm: F.serverTimestamp(), ...(foto && { foto }) });
+        if (n.funcionarioId) lote.update(refFunc(id), { uid, entrouEm: F.serverTimestamp() }); // o chefe já tinha posto o nome
+        else lote.set(refFunc(id), { nome, chave, uid, versao: n.versao, meses: [], criadoEm: F.serverTimestamp(), entrouEm: F.serverTimestamp() });
         lote.set(refNome(chave), { funcionarioId: id, versao: n.versao, usado: true });
         await lote.commit();
       } finally {
@@ -158,8 +158,6 @@ export async function abrir() {
         reconhecer(auth.currentUser);
       }
     }),
-
-    salvarFoto: proteger((id, foto) => F.updateDoc(refFunc(id), { foto: foto ?? F.deleteField() })),
 
     observarMercado: (cb) => ouvir(refMercado, (s) => cb({ datas: s.data()?.datas ?? {} })),
     salvarData: proteger((chave, nome) => F.setDoc(refMercado, { datas: { [chave]: nome ?? F.deleteField() } }, { mergeFields: [new F.FieldPath("datas", chave)] })),
