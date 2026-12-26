@@ -1,0 +1,94 @@
+rules_version = '2';
+// Quem pode ver e mudar cada coisa. Vale no servidor do Google: nem mexendo no aplicativo dá para passar.
+//
+// Os e-mails dos administradores NÃO ficam neste arquivo, porque ele é público no GitHub.
+// Na hora de publicar no Firebase, troque ADMINISTRADORES pela lista de e-mails (ela fica em segredos/).
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Administrador: entrou com o Google e o e-mail está na lista.
+    function admin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [ADMINISTRADORES];
+    }
+    // A pessoa entrou com este nome e com a versão atual da senha dele.
+    function entrouComo(chave, versao) {
+      return request.auth != null
+        && request.auth.token.email == chave + '.' + string(versao) + '@escala.invalid';
+    }
+    function nomeDe(chave) { return get(/databases/$(db)/documents/nomes/$(chave)).data; }
+    function nomeDepois(chave) { return getAfter(/databases/$(db)/documents/nomes/$(chave)).data; }
+    function pessoaDepois(id) { return getAfter(/databases/$(db)/documents/funcionarios/$(id)).data; }
+
+    match /config/acesso { allow get: if admin(); }
+    match /config/mercado {
+      allow get: if true;
+      allow create, update: if admin();
+    }
+
+    // O nome é lido antes de entrar, para o app saber se é a primeira vez. Não dá para pedir a lista.
+    match /nomes/{chave} {
+      allow get: if true;
+      allow list, delete: if admin();
+      allow create: if admin() || (assumindo(1) && request.resource.data.versao == 1);
+      allow update: if admin() || (resource.data.usado == false
+        && assumindo(resource.data.versao)
+        && request.resource.data.versao == resource.data.versao
+        && (resource.data.funcionarioId == null || request.resource.data.funcionarioId == resource.data.funcionarioId));
+
+      // Primeira entrada: o nome passa a ser de quem acabou de entrar com ele.
+      function assumindo(versao) {
+        return entrouComo(chave, versao)
+          && request.resource.data.keys().hasOnly(['funcionarioId', 'versao', 'usado'])
+          && request.resource.data.usado == true
+          && pessoaDepois(request.resource.data.funcionarioId).uid == request.auth.uid
+          && pessoaDepois(request.resource.data.funcionarioId).chave == chave;
+      }
+    }
+
+    match /funcionarios/{id} {
+      allow read: if admin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow delete: if admin();
+      // Quem entra pela primeira vez cria só a própria ficha.
+      allow create: if admin() || (
+        request.resource.data.keys().hasOnly(['nome', 'chave', 'uid', 'versao', 'meses', 'criadoEm', 'entrouEm', 'foto'])
+        && fotoBoa()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.meses == []
+        && entrouComo(request.resource.data.chave, request.resource.data.versao)
+        && nomeDepois(request.resource.data.chave).funcionarioId == id
+        && nomeDepois(request.resource.data.chave).versao == request.resource.data.versao);
+      // Ou assume o nome que o chefe já tinha colocado, sem mudar mais nada.
+      allow update: if admin() || minhaFoto() || (
+        resource.data.uid == null
+        && fotoBoa()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'entrouEm', 'foto'])
+        && nomeDe(resource.data.chave).funcionarioId == id
+        && entrouComo(resource.data.chave, nomeDe(resource.data.chave).versao)
+        && nomeDepois(resource.data.chave).usado == true);
+
+      // A foto é a única coisa que o funcionário muda depois de entrar.
+      function minhaFoto() {
+        return request.auth != null && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto'])
+          && fotoBoa();
+      }
+      function fotoBoa() {
+        return !('foto' in request.resource.data) || (request.resource.data.foto is string
+          && request.resource.data.foto.size() < 80000
+          && request.resource.data.foto.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
+      }
+    }
+
+    // A escala: só administrador muda. Cada funcionário lê apenas a própria.
+    match /escalas/{mes}/pessoas/{id} {
+      allow list, write: if admin();
+      allow get: if admin() || (request.auth != null
+        && get(/databases/$(db)/documents/funcionarios/$(id)).data.uid == request.auth.uid);
+    }
+  }
+}
